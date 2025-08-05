@@ -1,0 +1,190 @@
+package edu.purdueglobal.in256;
+
+import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+
+public class SwingUIDemo extends JFrame {
+    
+    private DefaultTableModel tableModel;
+    private JTable table;
+    
+    public SwingUIDemo() {
+        initializeGUI();
+    }
+    
+    private void initializeGUI() {
+        setTitle("Simple Table and Text Panel");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(600, 500);
+        setLocationRelativeTo(null);
+        
+        // Create main panel with BorderLayout
+        JPanel mainPanel = new JPanel(new BorderLayout());
+        
+        // Create button panel
+        JPanel buttonPanel = createButtonPanel();
+        
+        // Create table with test data
+        table = createTable();
+        JScrollPane scrollPane = new JScrollPane(table);
+        scrollPane.setPreferredSize(new Dimension(580, 300));
+        
+        // Create text panel
+        JPanel textPanel = createTextPanel();
+        
+        // Add components to main panel
+        mainPanel.add(buttonPanel, BorderLayout.NORTH);
+        mainPanel.add(scrollPane, BorderLayout.CENTER);
+        mainPanel.add(textPanel, BorderLayout.SOUTH);
+        
+        add(mainPanel);
+    }
+    
+    private JPanel createButtonPanel() {
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        buttonPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        
+        JButton loadCsvButton = new JButton("Load CSV");
+        loadCsvButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                loadCsvFile();
+            }
+        });
+        
+        buttonPanel.add(loadCsvButton);
+        return buttonPanel;
+    }
+    
+    private void loadCsvFile() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+        
+        // Set file filter for CSV files
+        FileNameExtensionFilter filter = new FileNameExtensionFilter("CSV Files (*.csv)", "csv");
+        fileChooser.setFileFilter(filter);
+        
+        int result = fileChooser.showOpenDialog(this);
+        
+        if (result == JFileChooser.APPROVE_OPTION) {
+            File selectedFile = fileChooser.getSelectedFile();
+            try {
+                loadCsvData(selectedFile);
+                JOptionPane.showMessageDialog(this, 
+                    "CSV file loaded successfully!", 
+                    "Success", 
+                    JOptionPane.INFORMATION_MESSAGE);
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, 
+                    "Error loading CSV file: " + ex.getMessage(), 
+                    "Error", 
+                    JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+    
+    private void loadCsvData(File file) throws IOException {
+        // Clear existing data
+        tableModel.setRowCount(0);
+        
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String line;
+            boolean firstLine = true;
+            
+            while ((line = reader.readLine()) != null) {
+                // Skip header line if it exists (optional)
+                if (firstLine) {
+                    firstLine = false;
+                    // You can uncomment the next line if your CSV has headers
+                    // continue;
+                }
+                
+                // Split the line by comma (basic CSV parsing)
+                String[] values = line.split(",");
+                
+                // Ensure we have at least 3 columns, pad with empty strings if needed
+                Object[] row = new Object[3];
+                for (int i = 0; i < 3; i++) {
+                    if (i < values.length) {
+                        row[i] = values[i].trim().replaceAll("^\"|\"$", ""); // Remove quotes
+                    } else {
+                        row[i] = "";
+                    }
+                }
+                
+                tableModel.addRow(row);
+            }
+        }
+    }
+    
+    private JTable createTable() {
+        // Define column names
+        String[] columnNames = {"ID", "Name", "Status"};
+        
+        // Create table model with test data
+        tableModel = new DefaultTableModel(columnNames, 0);
+        
+        // Add test data (enough rows to require scrolling)
+        for (int i = 1; i <= 25; i++) {
+            Object[] row = {
+                i,
+                "Item " + i,
+                (i % 3 == 0) ? "Level 1" : (i % 2 == 0) ? "Level 2" : "Level 3"
+            };
+            tableModel.addRow(row);
+        }
+        
+        // Create table
+        JTable table = new JTable(tableModel);
+        table.setRowHeight(25);
+        table.getTableHeader().setReorderingAllowed(false);
+        
+        return table;
+    }
+    
+    private JPanel createTextPanel() {
+        JPanel textPanel = new JPanel();
+        textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
+        textPanel.setBorder(BorderFactory.createTitledBorder("Information Panel"));
+        textPanel.setPreferredSize(new Dimension(580, 150));
+        
+        // Create 5 lines of text
+        String[] textLines = {
+            "Line 1: This is the first line of information",
+            "Line 2: Here is some additional data to display",
+            "Line 3: The table above shows sample records",
+            "Line 4: You can scroll through the table to see all items",
+            "Line 5: This panel provides supplementary information"
+        };
+        
+        for (String line : textLines) {
+            JLabel label = new JLabel(line);
+            label.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+            textPanel.add(label);
+        }
+        
+        return textPanel;
+    }
+    
+    public static void main(String[] args) {
+        // Set look and feel to system default
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        
+        // Create and show GUI on Event Dispatch Thread
+        SwingUtilities.invokeLater(() -> {
+            new SwingUIDemo().setVisible(true);
+        });
+    }
+}
